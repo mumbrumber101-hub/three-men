@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>"Three Men in the Morning" — Galveston Walk</title>
+
+  <!-- Leaflet -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <style>
+    :root {
+      --paper: #f3ecd8;
+      --paper2: #efe4c6;
+      --ink: #2b2a26;
+      --muted: #5e5a51;
+      --accent: #7c4a1c;
+      --accent2: #b07b3f;
+      --line: rgba(43, 42, 38, 0.14);
+      --shadow: rgba(43, 42, 38, 0.18);
+      --chip: rgba(124, 74, 28, 0.08);
+    }
+
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+      background: radial-gradient(1200px 800px at 30% 10%, var(--paper) 0%, var(--paper2) 70%, #e7d8b6 100%);
+      color: var(--ink);
+    }
+
+    /* Layout */
+    .wrap {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      height: 100%;
+      width: 100%;
+    }
+
+    .sidebar {
+      position: relative;
+      border-right: 1px solid var(--line);
+      background:
+        radial-gradient(800px 400px at 20% 0%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 70%),
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.02), rgba(0,0,0,0.02) 1px, rgba(0,0,0,0) 6px),
+        linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.25));
+      overflow: auto;
+    }
+
+    header {
+      padding: 18px 18px 12px 18px;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: rgba(243, 236, 216, 0.92);
+      backdrop-filter: blur(6px);
+    }
+
+    h1 {
+      font-size: 16px;
+      margin: 0 0 6px 0;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+    .subtitle {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    button, .toggle {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 12px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.55);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.35) inset;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    button:hover { border-color: rgba(124, 74, 28, 0.35); }
+    button.primary {
+      border-color: rgba(124, 74, 28, 0.45);
+      background: rgba(124, 74, 28, 0.06);
+    }
+    button.primary:hover { border-color: rgba(124, 74, 28, 0.75); }
+
+    .toggle {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      user-select: none;
+    }
+    .toggle input { transform: translateY(1px); }
+
+    .section {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section h2 {
+      font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+      font-size: 13px;
+      margin: 0 0 8px 0;
+      color: var(--accent);
+      letter-spacing: 0.25px;
+    }
+
+    .note {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .item {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 10px 10px 12px;
+      background: rgba(255,255,255,0.55);
+      box-shadow: 0 6px 18px var(--shadow);
+    }
+    .itemTop {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .name {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.25;
+      margin: 0;
+      font-weight: 650;
+    }
+    .badge {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--chip);
+      border: 1px solid rgba(124, 74, 28, 0.22);
+      color: var(--accent);
+      white-space: nowrap;
+      height: fit-content;
+    }
+    .badge.approx {
+      background: rgba(43,42,38,0.06);
+      border-color: rgba(43,42,38,0.18);
+      color: rgba(43,42,38,0.82);
+    }
+
+    .meta {
+      margin-top: 6px;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .itemBtns {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .small {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+
+    #map {
+      height: 100%;
+      width: 100%;
+      position: relative;
+      background: #e9dfc6;
+    }
+
+    /* Paper tint toggle */
+    body.sepia #map .leaflet-tile-pane {
+      filter: sepia(0.32) contrast(1.06) saturate(0.9);
+    }
+    body.sepia #map::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 700px at 20% 10%, rgba(255,255,255,0.22), rgba(255,255,255,0) 70%),
+        radial-gradient(900px 700px at 80% 30%, rgba(124,74,28,0.05), rgba(124,74,28,0) 65%),
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.03), rgba(0,0,0,0.03) 1px, rgba(0,0,0,0) 7px);
+      mix-blend-mode: multiply;
+      opacity: 0.55;
+      z-index: 250; /* above tiles */
+    }
+
+    /* Leaflet control styling to match */
+    .leaflet-control-layers, .leaflet-control-zoom {
+      border: 1px solid rgba(43,42,38,0.18) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 8px 18px rgba(43,42,38,0.18) !important;
+      background: rgba(243,236,216,0.92) !important;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      border: 1px solid rgba(43,42,38,0.18);
+      box-shadow: 0 14px 30px rgba(43,42,38,0.22);
+      background: rgba(243,236,216,0.96);
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+    }
+    .leaflet-popup-content h3 {
+      margin: 0 0 6px 0;
+      font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+      color: var(--accent);
+    }
+    blockquote {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-left: 3px solid rgba(124,74,28,0.35);
+      background: rgba(124,74,28,0.06);
+      border-radius: 10px;
+      color: rgba(43,42,38,0.88);
+    }
+
+    .status {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 12px;
+      color: rgba(43,42,38,0.8);
+      border: 1px dashed rgba(43,42,38,0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.5);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+    }
+
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; grid-template-rows: 340px 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="sidebar">
+      <header>
+        <h1>"Three Men in the Morning" — Galveston Walk</h1>
+        <div class="subtitle">
+          Every location here is either named in the text or included as context for those named references.
+          <br/>Points labeled Approx can’t be pinned to a single address from the text alone.
+        </div>
+
+        <div class="controls">
+          <button class="primary" id="btnRoute">Fly to Bishop’s route</button>
+          <button id="btnReset">Reset view</button>
+          <label class="toggle" title="Adds a gentle paper tint to the basemap tiles.">
+            <input type="checkbox" id="chkSepia" />
+            Paper tint
+          </label>
+        </div>
+      </header>
+
+      <div class="section">
+        <h2>What’s mapped</h2>
+        <div class="note">
+          <ul style="margin: 8px 0 0 18px; padding: 0;">
+            <li><strong>Bishop’s morning walk</strong> (approx line): Jean Lafitte Hotel → “Center Avenue” → “N Street”.</li>
+            <li><strong>Lafitte-era context</strong>: Jean Lafitte marker site + “Campeachy/Campeche” marker.</li>
+            <li><strong>Neighborhood context</strong>: “Lost Bayou” area (approx) + Gulf of Mexico label.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Locations</h2>
+        <div id="locationList" class="list"></div>
+      </div>
+
+      <div class="section">
+        <h2>Edits & export</h2>
+        <div class="note">
+          Drag the two <em>Approx</em> markers. Your edits are saved locally in your browser.
+        </div>
+        <div class="itemBtns" style="margin-top: 10px;">
+          <button id="btnExport">Export edits (JSON)</button>
+          <button id="btnClear">Clear saved edits</button>
+          <button id="btnResetApprox">Reset approx markers</button>
+        </div>
+        <div style="margin-top: 10px;" class="status" id="status">
+          <div><strong>Status</strong></div>
+          <div class="small">Tip: click the map to read coordinates.</div>
+          <div id="statusLines" style="margin-top: 8px;"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Sources</h2>
+        <div class="note">
+          The popups link to the reference pages used for coordinates and street-name interpretation.
+          (This HTML file was generated on February 14, 2026.) 
+        </div>
+      </div>
+    </div>
+
+    <div id="map"></div>
+  </div>
+
+  <script>
+    // ---------------------------
+    // Base map layers
+    // ---------------------------
+    const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    const usgsTopo = L.tileLayer(
+      "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 20,
+        attribution: 'U.S. Geological Survey (USGS) — The National Map'
+      }
+    );
+
+    const esriImagery = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      }
+    );
+
+    // ---------------------------
+    // Map init
+    // ---------------------------
+    const defaultView = {
+      center: [29.3006, -94.7906],
+      zoom: 14
+    };
+
+    const map = L.map("map", {
+      center: defaultView.center,
+      zoom: defaultView.zoom,
+      layers: [usgsTopo] // default to topo for a "historical" vibe
+    });
+
+    L.control.scale({ metric: false }).addTo(map);
+
+    const baseLayers = {
+      "USGS Topo (vintage feel)": usgsTopo,
+      "OpenStreetMap": osm,
+      "Esri World Imagery": esriImagery
+    };
+
+    // ---------------------------
+    // Layers
+    // ---------------------------
+    const walkGroup = L.layerGroup();
+    const lafitteGroup = L.layerGroup();
+    const contextGroup = L.layerGroup();
+
+    // ---------------------------
+    // Data points (explicit + contextual)
+    // ---------------------------
+    // Note: “Approx” points are draggable because the story doesn’t specify the exact block.
+    const points = [
+      {
+        id: "hotel",
+        name: "Jean Lafitte Hotel",
+        badge: "Exact",
+        kind: "exact",
+        lat: 29.303889,
+        lon: -94.790833,
+        layer: "walk",
+        popupHtml: `
+          <h3>Jean Lafitte Hotel</h3>
+          <div class="small"><strong>2105 Church St (Ave F)</strong> — Galveston</div>
+          <blockquote>“He would go to a corner by the Jean Lafitte Hotel and stand and wait…”</blockquote>
+          <div class="small">
+            Coordinates from Wikipedia.
+            <br/>
+            <a href="https://en.wikipedia.org/wiki/Jean_Lafitte_Hotel" target="_blank" rel="noopener">Open reference</a>
+          </div>
+        `
+      },
+      {
+        id: "center",
+        name: "“Center Avenue” (Centre St / Moody / 21st)",
+        badge: "Approx (drag)",
+        kind: "approx",
+        lat: 29.299167,   // Broadway latitude proxy
+        lon: -94.790833,  // aligned to 21st/Moody longitude proxy (same as 2105 Church)
+        layer: "walk",
+        draggable: true,
+        popupHtml: `
+          <h3>“Center Avenue” — a certain block</h3>
+          <div class="small">The text doesn’t name the exact block.</div>
+          <blockquote>“Mr. Bishop… walk[ed] to a certain block on Center Avenue and wait.”</blockquote>
+          <div class="small">
+            In Galveston, <em>21st Street</em> was known as <em>Centre Street</em> and later renamed <em>Moody Avenue</em>.
+            <br/>
+            This marker starts near <strong>21st (Moody) &amp; Broadway</strong> as a reasonable default—drag it to your read.
+            <br/>
+            <a href="https://www.visitgalveston.com/blog/podcast-galveston-street-name-series-east-end-north-and-south/" target="_blank" rel="noopener">Street-name reference</a>
+          </div>
+        `
+      },
+      {
+        id: "nstreet",
+        name: "“N Street” (Avenue N / Ursuline)",
+        badge: "Approx (drag)",
+        kind: "approx",
+        lat: 29.294259,
+        lon: -94.790833,
+        layer: "walk",
+        draggable: true,
+        popupHtml: `
+          <h3>“N Street” — a certain block</h3>
+          <div class="small">The text doesn’t name the exact block.</div>
+          <blockquote>“Mr. Bishop… walk[ed] to a certain block on N Street and wait.”</blockquote>
+          <div class="small">
+            Avenue N is also known as <em>Ursuline Street</em>.
+            <br/>
+            This marker starts near <strong>21st (Moody) &amp; Avenue N</strong> as a reasonable default—drag it to your read.
+            <br/>
+            <a href="https://www.visitgalveston.com/blog/podcast-galvestons-street-name-series-downtown-g-p-half/" target="_blank" rel="noopener">Street-name reference</a>
+          </div>
+        `
+      },
+      {
+        id: "lafitte_marker",
+        name: "Jean Lafitte marker site (Texas Historical Marker)",
+        badge: "Exact-ish",
+        kind: "context",
+        lat: 29.3108214925,
+        lon: -94.7850214857,
+        layer: "lafitte",
+        popupHtml: `
+          <h3>Jean Lafitte marker site</h3>
+          <div class="small">Texas Historical Marker record: <strong>1417 Avenue A</strong> (Harborside / bay side).</div>
+          <div class="small">
+            The marker site is historically associated with Lafitte; scholarship debates the precise “headquarters” location, but the marker itself is real and in situ.
+          </div>
+          <div class="small" style="margin-top: 8px;">
+            <a href="https://atlas.thc.texas.gov/Details/5167007508" target="_blank" rel="noopener">THC marker record</a>
+            &nbsp;·&nbsp;
+            <a href="https://texashighways.com/culture/history/galveston-legend-infamous-pirate-jean-lafitte/" target="_blank" rel="noopener">Context article</a>
+          </div>
+        `
+      },
+      {
+        id: "campeche_marker",
+        name: "“Campeachy/Campeche” marker (Lafitte-era context)",
+        badge: "Exact",
+        kind: "context",
+        lat: 29.2731333,
+        lon: -94.8144167,
+        layer: "lafitte",
+        popupHtml: `
+          <h3>“Campeche” / Galveston Island marker</h3>
+          <div class="small">A modern marker tied to the Lafitte-era settlement often called “Campeche.”</div>
+          <div class="small" style="margin-top: 8px;">
+            <a href="https://www.hmdb.org/m.asp?m=90650" target="_blank" rel="noopener">HMDB marker page</a>
+          </div>
+        `
+      },
+      {
+        id: "gulf",
+        name: "Gulf of Mexico (story reference)",
+        badge: "Context",
+        kind: "context",
+        lat: 29.2500,
+        lon: -94.8000,
+        layer: "context",
+        popupHtml: `
+          <h3>Gulf of Mexico</h3>
+          <div class="small">The story mentions hauling barges “out into the Gulf.” This is a context label rather than a specific pinpoint.</div>
+        `
+      }
+    ];
+
+    // ---------------------------
+    // Context rectangle: Lost Bayou (orientation aid)
+    // ---------------------------
+    // Approximate orientation box: Broadway ↔ Ave N; 14th ↔ 21st.
+    const lostBayouBounds = L.latLngBounds(
+      L.latLng(29.294259, -94.790833), // south-west (Ave N & 21st-ish)
+      L.latLng(29.299167, -94.785021)  // north-east (Broadway & 14th-ish)
+    );
+
+    const lostBayouRect = L.rectangle(lostBayouBounds, {
+      color: "rgba(124,74,28,0.65)",
+      weight: 2,
+      fillColor: "rgba(124,74,28,0.08)",
+      fillOpacity: 0.25,
+      dashArray: "6 6"
+    });
+
+    lostBayouRect.bindPopup(`
+      <h3>“Lost Bayou” (approx area)</h3>
+      <div class="small">
+        Orientation aid only (not a surveyed boundary): Broadway ↔ Ave N; 14th ↔ 21st.
+      </div>
+      <div class="small" style="margin-top: 8px;">
+        <a href="https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_listings_in_Galveston_County%2C_Texas" target="_blank" rel="noopener">NRHP list (reference)</a>
+      </div>
+    `);
+
+    contextGroup.addLayer(lostBayouRect);
+
+    // ---------------------------
+    // Marker helpers
+    // ---------------------------
+    const markersById = new Map();
+    const approxIds = new Set(["center", "nstreet"]);
+    const STORAGE_KEY = "three-men-map-edits-v2";
+    const SEPIA_KEY = "three-men-map-sepia-v2";
+
+    function fmtLatLng(ll) {
+      return `${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`;
+    }
+
+    function makeMarker(point) {
+      const ll = L.latLng(point.lat, point.lon);
+
+      // Simple visual differentiation: exact = pin, approx = draggable pin, context = circle marker
+      let marker;
+      if (point.kind === "context" && !point.draggable) {
+        marker = L.circleMarker(ll, {
+          radius: 7,
+          weight: 2,
+          opacity: 0.9,
+          fillOpacity: 0.25
+        });
+      } else {
+        marker = L.marker(ll, {
+          draggable: !!point.draggable
+        });
+      }
+
+      marker.bindPopup(point.popupHtml);
+
+      // Add to appropriate layer group
+      if (point.layer === "walk") walkGroup.addLayer(marker);
+      else if (point.layer === "lafitte") lafitteGroup.addLayer(marker);
+      else contextGroup.addLayer(marker);
+
+      markersById.set(point.id, { marker, point });
+
+      // On drag, update route + save state
+      if (point.draggable) {
+        marker.on("dragend", () => {
+          updateWalkRoute();
+          saveEdits();
+          refreshStatus();
+        });
+        marker.on("drag", () => {
+          refreshStatus();
+        });
+      }
+
+      return marker;
+    }
+
+    // ---------------------------
+    // Apply saved edits (approx markers) if present
+    // ---------------------------
+    const initialApprox = new Map(
+      points.filter(p => approxIds.has(p.id)).map(p => [p.id, { lat: p.lat, lon: p.lon }])
+    );
+
+    function loadEdits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveEdits() {
+      const out = {};
+      approxIds.forEach(id => {
+        const entry = markersById.get(id);
+        if (!entry) return;
+        const ll = entry.marker.getLatLng();
+        out[id] = { lat: +ll.lat.toFixed(7), lon: +ll.lng.toFixed(7) };
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(out, null, 2));
+    }
+
+    function applyEdits(edits) {
+      if (!edits) return;
+      approxIds.forEach(id => {
+        const entry = markersById.get(id);
+        if (!entry || !edits[id]) return;
+        const ll = L.latLng(edits[id].lat, edits[id].lon);
+        entry.marker.setLatLng(ll);
+      });
+    }
+
+    function resetApproxMarkers() {
+      approxIds.forEach(id => {
+        const entry = markersById.get(id);
+        const init = initialApprox.get(id);
+        if (!entry || !init) return;
+        entry.marker.setLatLng([init.lat, init.lon]);
+      });
+      updateWalkRoute();
+      saveEdits();
+      refreshStatus();
+    }
+
+    // ---------------------------
+    // Add all markers
+    // ---------------------------
+    points.forEach(makeMarker);
+    applyEdits(loadEdits());
+
+    // Walk route polyline (straight segments between the three anchor points)
+    const walkRouteLine = L.polyline([], {
+      weight: 4,
+      opacity: 0.9
+    });
+    walkGroup.addLayer(walkRouteLine);
+
+    function getLatLng(id) {
+      const entry = markersById.get(id);
+      if (!entry) return null;
+      if (entry.marker.getLatLng) return entry.marker.getLatLng();
+      return null;
+    }
+
+    function updateWalkRoute() {
+      const a = getLatLng("hotel");
+      const b = getLatLng("center");
+      const c = getLatLng("nstreet");
+      const latlngs = [a, b, c].filter(Boolean);
+      walkRouteLine.setLatLngs(latlngs);
+    }
+    updateWalkRoute();
+
+    // Add overlays and show them by default
+    const overlays = {
+      "Bishop’s morning walk (approx)": walkGroup,
+      "Lafitte-era sites": lafitteGroup,
+      "Context layer": contextGroup
+    };
+    L.control.layers(baseLayers, overlays, { collapsed: false }).addTo(map);
+
+    walkGroup.addTo(map);
+    lafitteGroup.addTo(map);
+    contextGroup.addTo(map);
+
+    // ---------------------------
+    // Sidebar list
+    // ---------------------------
+    function buildList() {
+      const list = document.getElementById("locationList");
+      list.innerHTML = "";
+
+      points.forEach(p => {
+        const entry = document.createElement("div");
+        entry.className = "item";
+
+        const approxClass = p.kind === "approx" ? "approx" : "";
+
+        entry.innerHTML = `
+          <div class="itemTop">
+            <div>
+              <div class="name">${p.name}</div>
+              <div class="meta">
+                <span class="small">ID:</span> <code>${p.id}</code>
+              </div>
+            </div>
+            <div class="badge ${approxClass}">${p.badge}</div>
+          </div>
+          <div class="itemBtns">
+            <button data-fly="${p.id}" class="primary">Fly to</button>
+            <button data-pop="${p.id}">Open popup</button>
+          </div>
+        `;
+        list.appendChild(entry);
+      });
+
+      list.querySelectorAll("button[data-fly]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-fly");
+          const entry = markersById.get(id);
+          if (!entry) return;
+          const ll = entry.marker.getLatLng ? entry.marker.getLatLng() : null;
+          if (!ll) return;
+          map.flyTo(ll, Math.max(map.getZoom(), 16), { duration: 0.8 });
+        });
+      });
+
+      list.querySelectorAll("button[data-pop]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-pop");
+          const entry = markersById.get(id);
+          if (!entry) return;
+          entry.marker.openPopup();
+        });
+      });
+    }
+    buildList();
+
+    // ---------------------------
+    // Buttons + status
+    // ---------------------------
+    const statusLines = document.getElementById("statusLines");
+
+    function refreshStatus(extra) {
+      const lines = [];
+      approxIds.forEach(id => {
+        const entry = markersById.get(id);
+        if (!entry) return;
+        const ll = entry.marker.getLatLng();
+        lines.push(`<div><code>${id}</code>: ${fmtLatLng(ll)}</div>`);
+      });
+      if (extra) lines.push(`<div style="margin-top:6px;">${extra}</div>`);
+      statusLines.innerHTML = lines.join("");
+    }
+    refreshStatus();
+
+    document.getElementById("btnRoute").addEventListener("click", () => {
+      const bounds = L.latLngBounds([
+        getLatLng("hotel"),
+        getLatLng("center"),
+        getLatLng("nstreet")
+      ].filter(Boolean));
+      if (bounds.isValid()) map.fitBounds(bounds.pad(0.18));
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      map.setView(defaultView.center, defaultView.zoom);
+    });
+
+    document.getElementById("btnExport").addEventListener("click", async () => {
+      const edits = loadEdits() || (() => {
+        const out = {};
+        approxIds.forEach(id => {
+          const entry = markersById.get(id);
+          if (!entry) return;
+          const ll = entry.marker.getLatLng();
+          out[id] = { lat: +ll.lat.toFixed(7), lon: +ll.lng.toFixed(7) };
+        });
+        return out;
+      })();
+      const blob = new Blob([JSON.stringify(edits, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "three-men-map-edits.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      refreshStatus(`<span class="small">Exported edits as JSON.</span>`);
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      refreshStatus(`<span class="small">Cleared saved edits.</span>`);
+    });
+
+    document.getElementById("btnResetApprox").addEventListener("click", () => {
+      resetApproxMarkers();
+      refreshStatus(`<span class="small">Reset approx markers to defaults.</span>`);
+    });
+
+    // Click map to read coordinates
+    map.on("click", (e) => {
+      refreshStatus(`<span class="small">Map click:</span> <code>${fmtLatLng(e.latlng)}</code>`);
+    });
+
+    // ---------------------------
+    // Paper tint toggle (persisted)
+    // ---------------------------
+    const chkSepia = document.getElementById("chkSepia");
+
+    function setSepia(enabled) {
+      document.body.classList.toggle("sepia", enabled);
+      localStorage.setItem(SEPIA_KEY, enabled ? "1" : "0");
+    }
+
+    const savedSepia = localStorage.getItem(SEPIA_KEY);
+    const defaultSepia = savedSepia ? savedSepia === "1" : true;
+    chkSepia.checked = defaultSepia;
+    setSepia(defaultSepia);
+
+    chkSepia.addEventListener("change", () => {
+      setSepia(chkSepia.checked);
+    });
+
+  </script>
+</body>
+</html>
